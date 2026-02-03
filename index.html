@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>テトリスゲーム</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- タイトル画面 -->
+        <div id="title-screen" class="screen active">
+            <canvas id="stars-canvas"></canvas>
+            <div class="content">
+                <h1 class="game-title">TETRIS</h1>
+                <div class="menu-buttons">
+                    <button id="solo-btn" class="menu-button">ソロプレイ</button>
+                    <button id="multi-btn" class="menu-button">マルチプレイ</button>
+                    <button id="settings-btn" class="menu-button">設定</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ソロプレイメニュー画面 -->
+        <div id="solo-menu-screen" class="screen">
+            <div class="content">
+                <h2>ソロプレイ設定</h2>
+                <div class="time-selector">
+                    <label>制限時間: <span id="time-value">5</span>分</label>
+                    <input type="range" id="time-slider" min="1" max="10" value="5">
+                </div>
+                <div class="checkbox-container">
+                    <label>
+                        <input type="checkbox" id="unlimited-check">
+                        無制限
+                    </label>
+                </div>
+                <div class="menu-buttons">
+                    <button id="solo-start-btn" class="menu-button">決定</button>
+                    <button id="solo-back-btn" class="menu-button">戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- マルチプレイメニュー画面 -->
+        <div id="multi-menu-screen" class="screen">
+            <div class="content">
+                <h2>マルチプレイ</h2>
+                <div class="menu-buttons">
+                    <button id="create-room-btn" class="menu-button">部屋を作成</button>
+                    <button id="join-room-btn" class="menu-button">部屋に入る</button>
+                    <button id="multi-back-btn" class="menu-button">戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ニックネーム入力画面 -->
+        <div id="nickname-screen" class="screen">
+            <div class="content">
+                <h2>ニックネームを入力</h2>
+                <input type="text" id="nickname-input" placeholder="ニックネーム（任意）" maxlength="20">
+                <button id="nickname-confirm-btn" class="menu-button">決定</button>
+            </div>
+        </div>
+
+        <!-- 部屋番号入力画面 -->
+        <div id="room-code-screen" class="screen">
+            <div class="content">
+                <h2>部屋番号を入力</h2>
+                <input type="text" id="room-code-input" placeholder="4桁の部屋番号" maxlength="4">
+                <button id="room-join-btn" class="menu-button">入室</button>
+                <button id="room-code-back-btn" class="menu-button">戻る</button>
+            </div>
+        </div>
+
+        <!-- 待機ルーム画面 -->
+        <div id="waiting-room-screen" class="screen">
+            <div class="content">
+                <h2>部屋番号: <span id="room-number">----</span></h2>
+                <div id="player-list" class="player-list"></div>
+                <div class="waiting-status" id="waiting-status"></div>
+                <div class="menu-buttons">
+                    <button id="ready-btn" class="menu-button">決定</button>
+                    <button id="leave-room-btn" class="menu-button">退出</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- マルチプレイ設定画面（オーナーのみ） -->
+        <div id="multi-settings-screen" class="screen">
+            <div class="content">
+                <h2>ゲーム設定</h2>
+                <div class="time-selector">
+                    <label>制限時間: <span id="multi-time-value">5</span>分</label>
+                    <input type="range" id="multi-time-slider" min="1" max="10" value="5">
+                </div>
+                <div class="checkbox-container">
+                    <label>
+                        <input type="checkbox" id="multi-unlimited-check">
+                        無制限
+                    </label>
+                </div>
+                <div class="menu-buttons">
+                    <button id="multi-start-btn" class="menu-button">ゲーム開始</button>
+                    <button id="multi-settings-back-btn" class="menu-button">戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ゲームプレイ画面 -->
+        <div id="game-screen" class="screen">
+            <div id="countdown-overlay" class="countdown-overlay">3</div>
+            <button id="game-settings-btn" class="game-settings-btn">⚙</button>
+            <div class="game-container">
+                <div class="game-info">
+                    <div id="level-display" class="info-box">Level 1</div>
+                    <div id="timer-display" class="info-box">5:00</div>
+                    <div id="score-display" class="info-box">0</div>
+                </div>
+                <div class="game-board-container">
+                    <div id="hold-container" class="hold-container">
+                        <div class="label">HOLD</div>
+                        <canvas id="hold-canvas" width="100" height="100"></canvas>
+                    </div>
+                    <div id="main-game-area">
+                        <canvas id="game-canvas" width="300" height="600"></canvas>
+                        <div id="speed-notification" class="speed-notification"></div>
+                        <div id="score-popup-container"></div>
+                    </div>
+                    <div id="next-container" class="next-container">
+                        <div class="label">NEXT</div>
+                        <div id="next-pieces"></div>
+                    </div>
+                    <div id="garbage-meter" class="garbage-meter"></div>
+                </div>
+                <div id="mobile-controls" class="mobile-controls">
+                    <div class="control-row">
+                        <button class="control-btn" data-action="left">←</button>
+                        <button class="control-btn" data-action="rotate">↻</button>
+                        <button class="control-btn" data-action="right">→</button>
+                    </div>
+                    <div class="control-row">
+                        <button class="control-btn" data-action="hold">HOLD</button>
+                        <button class="control-btn" data-action="down">↓</button>
+                        <button class="control-btn" data-action="hard-drop">DROP</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 観戦モード（マルチプレイ時） -->
+            <div id="spectator-container" class="spectator-container hidden">
+                <h3>観戦中</h3>
+                <div id="spectator-games"></div>
+                <p class="spectator-hint">クリックで切り替え</p>
+            </div>
+        </div>
+
+        <!-- ゲームオーバー画面 -->
+        <div id="game-over-screen" class="screen result-screen">
+            <div class="content">
+                <h2 class="result-title">GAME OVER</h2>
+                <div id="game-over-stats" class="stats-container"></div>
+                <div class="menu-buttons">
+                    <button id="game-over-title-btn" class="menu-button">タイトルに戻る</button>
+                    <button id="game-over-retry-btn" class="menu-button">リトライ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- タイムアップ画面 -->
+        <div id="time-up-screen" class="screen result-screen">
+            <div class="content">
+                <h2 class="result-title">TIME UP</h2>
+                <div id="time-up-stats" class="stats-container"></div>
+                <div class="menu-buttons">
+                    <button id="time-up-title-btn" class="menu-button">タイトルに戻る</button>
+                    <button id="time-up-retry-btn" class="menu-button">リトライ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 勝利画面（マルチプレイ） -->
+        <div id="victory-screen" class="screen result-screen">
+            <div class="content">
+                <h2 class="result-title victory">VICTORY!</h2>
+                <div id="victory-stats" class="stats-container"></div>
+                <div class="menu-buttons">
+                    <button id="victory-title-btn" class="menu-button">タイトルに戻る</button>
+                    <button id="victory-retry-btn" class="menu-button">リトライ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 設定画面 -->
+        <div id="settings-screen" class="screen">
+            <div class="content settings-content">
+                <h2>設定</h2>
+                
+                <div class="setting-group">
+                    <label>BGM音量: <span id="bgm-volume-value">50</span>%</label>
+                    <input type="range" id="bgm-volume" min="0" max="100" value="50">
+                </div>
+                
+                <div class="setting-group">
+                    <label>効果音音量: <span id="sfx-volume-value">70</span>%</label>
+                    <input type="range" id="sfx-volume" min="0" max="100" value="70">
+                </div>
+                
+                <div id="key-settings" class="setting-group key-settings">
+                    <h3>キー設定</h3>
+                    <div class="key-bindings">
+                        <div class="key-bind-row">
+                            <span>左移動:</span>
+                            <button class="key-btn" data-action="left">A / ←</button>
+                        </div>
+                        <div class="key-bind-row">
+                            <span>右移動:</span>
+                            <button class="key-btn" data-action="right">D / →</button>
+                        </div>
+                        <div class="key-bind-row">
+                            <span>下移動:</span>
+                            <button class="key-btn" data-action="down">S / ↓</button>
+                        </div>
+                        <div class="key-bind-row">
+                            <span>回転:</span>
+                            <button class="key-btn" data-action="rotate">W / ↑</button>
+                        </div>
+                        <div class="key-bind-row">
+                            <span>ハードドロップ:</span>
+                            <button class="key-btn" data-action="hardDrop">SPACE</button>
+                        </div>
+                        <div class="key-bind-row">
+                            <span>ホールド:</span>
+                            <button class="key-btn" data-action="hold">C</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="menu-buttons">
+                    <button id="settings-title-btn" class="menu-button">タイトル</button>
+                    <button id="settings-retry-btn" class="menu-button hidden">リトライ</button>
+                    <button id="settings-back-btn" class="menu-button">戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 確認ダイアログ -->
+        <div id="confirm-dialog" class="dialog hidden">
+            <div class="dialog-content">
+                <p id="confirm-message">本当に退出しますか？</p>
+                <div class="dialog-buttons">
+                    <button id="confirm-yes" class="dialog-btn">はい</button>
+                    <button id="confirm-no" class="dialog-btn">いいえ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/tetromino.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/network.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
